@@ -1,292 +1,279 @@
-/* =====================================================
-   TRAVEL ON WINGS — MAIN.JS v2.0
-   ===================================================== */
-
-// ===== NAVBAR SCROLL =====
+/**
+ * Voyages Venir Travel — Shared UI Interactions
+ * Handles header shadow, accessible mobile navigation, services dropdown,
+ * subtle scroll reveals, WhatsApp popover, and holiday package explorer.
+ */
 (function () {
-  var navbar = document.getElementById('navbar');
-  if (!navbar) return;
+  "use strict";
 
-  function updateNav() {
-    if (window.scrollY > 60) {
-      navbar.classList.add('scrolled');
-    } else {
-      // Only remove 'scrolled' on homepage where nav starts transparent
-      if (document.querySelector('.hero')) {
-        navbar.classList.remove('scrolled');
-      }
+  var header = document.querySelector(".site-header");
+  var hamburger = document.getElementById("hamburger");
+  var navLinks = document.getElementById("site-nav");
+
+  // Header elevation on scroll
+  function updateHeader() {
+    if (!header) return;
+    header.classList.toggle("scrolled", window.scrollY > 12);
+  }
+  window.addEventListener("scroll", updateHeader, { passive: true });
+  updateHeader();
+
+  // Mobile navigation toggle
+  function setNavOpen(isOpen) {
+    document.body.classList.toggle("nav-open", isOpen);
+    if (hamburger) {
+      hamburger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+    if (navLinks) {
+      navLinks.setAttribute("aria-hidden", isOpen ? "false" : "true");
     }
   }
 
-  window.addEventListener('scroll', updateNav, { passive: true });
-  updateNav(); // run once on load
-})();
-
-// ===== MOBILE HAMBURGER =====
-(function () {
-  var hamburger = document.getElementById('hamburger');
-  var navLinks = document.querySelector('.nav-links');
-  var mobileBreakpoint = window.matchMedia('(max-width: 1024px)');
-  if (!hamburger || !navLinks) return;
-
-  function setNavState(isOpen) {
-    document.body.classList.toggle('nav-open', isOpen);
-    hamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    navLinks.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-  }
-
-  function closeNav() {
-    setNavState(false);
-  }
-
-  function toggleNav() {
-    setNavState(!document.body.classList.contains('nav-open'));
-  }
-
-  setNavState(false);
-
-  hamburger.addEventListener('click', function (e) {
-    e.preventDefault();
-    e.stopPropagation();
-    toggleNav();
-  });
-
-  // Close menu when a nav link is clicked
-  document.querySelectorAll('.nav-links a').forEach(function (link) {
-    link.addEventListener('click', function (e) {
-      var href = link.getAttribute('href');
-      closeNav();
-
-      // Force reliable navigation on mobile after the drawer closes.
-      if (mobileBreakpoint.matches && href && href !== '#') {
-        e.preventDefault();
-        window.setTimeout(function () {
-          window.location.href = href;
-        }, 120);
-      }
+  if (hamburger && navLinks) {
+    setNavOpen(false);
+    hamburger.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setNavOpen(!document.body.classList.contains("nav-open"));
     });
-  });
 
-  // Close when the mobile CTA is tapped
-  document.querySelectorAll('.btn-nav').forEach(function (button) {
-    button.addEventListener('click', function (e) {
-      var href = button.getAttribute('href');
-      closeNav();
-
-      if (mobileBreakpoint.matches && href && href !== '#') {
-        e.preventDefault();
-        window.setTimeout(function () {
-          window.location.href = href;
-        }, 120);
-      }
-    });
-  });
-
-  // Close menu on Escape key
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && document.body.classList.contains('nav-open')) {
-      closeNav();
-      hamburger.focus();
-    }
-  });
-
-  // Close when tapping outside the drawer
-  document.addEventListener('click', function (e) {
-    if (!document.body.classList.contains('nav-open')) return;
-
-    if (!navLinks.contains(e.target) && !hamburger.contains(e.target)) {
-      closeNav();
-    }
-  });
-
-  function handleViewportChange(e) {
-    if (!e.matches) {
-      closeNav();
-    }
-  }
-
-  if (typeof mobileBreakpoint.addEventListener === 'function') {
-    mobileBreakpoint.addEventListener('change', handleViewportChange);
-  } else if (typeof mobileBreakpoint.addListener === 'function') {
-    mobileBreakpoint.addListener(handleViewportChange);
-  }
-
-  // Inject Logo and Button into Mobile Drawer
-  (function injectMobileElements() {
-    var logo = document.querySelector('.nav-inner .logo');
-    var btn  = document.querySelector('.nav-inner .btn-nav');
-    if (!logo || !btn || !navLinks) return;
-
-    // Clone Logo
-    var logoClone = logo.cloneNode(true);
-    logoClone.classList.add('mobile-nav-logo');
-    navLinks.prepend(logoClone);
-
-    // Clone Button
-    var btnClone = btn.cloneNode(true);
-    btnClone.classList.add('mobile-nav-btn');
-    btnClone.removeAttribute('id'); // Fix ID collision
-    navLinks.appendChild(btnClone);
-
-    // Add click event for the cloned button to close nav
-    btnClone.addEventListener('click', function() {
-      closeNav();
-    });
-  })();
-})();
-
-// ===== SCROLL REVEAL (Intersection Observer) =====
-(function () {
-  if (!('IntersectionObserver' in window)) {
-    // Fallback: just make all fade-up elements visible
-    document.querySelectorAll('.fade-up').forEach(function (el) {
-      el.classList.add('visible');
-    });
-    return;
-  }
-
-  var revealObserver = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry, i) {
-      if (entry.isIntersecting) {
-        setTimeout(function () {
-          entry.target.classList.add('visible');
-        }, i * 80);
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.1 });
-
-  document.querySelectorAll('.fade-up').forEach(function (el) {
-    revealObserver.observe(el);
-  });
-})();
-
-// ===== QUOTE POPUP =====
-document.addEventListener('DOMContentLoaded', function () {
-  var openBtn   = document.getElementById('openQuote');
-  var popup     = document.getElementById('quotePopup');
-  var closeBtn  = document.getElementById('closePopupBtn');
-  var overlay   = document.getElementById('closePopup');
-  var mobileNavBreakpoint = window.matchMedia('(max-width: 1024px)');
-
-  function openPopup() {
-    if (!popup) return;
-    popup.classList.add('active');
-    document.body.style.overflow = 'hidden';
-    if (closeBtn) closeBtn.focus();
-  }
-
-  function closePopup() {
-    if (!popup) return;
-    popup.classList.remove('active');
-    document.body.style.overflow = '';
-    if (openBtn) openBtn.focus();
-  }
-
-  if (openBtn)  openBtn.addEventListener('click',  function (e) {
-    if (mobileNavBreakpoint.matches) {
-      return;
-    }
-
-    e.preventDefault();
-    openPopup();
-  });
-  if (closeBtn) closeBtn.addEventListener('click',  closePopup);
-  if (overlay)  overlay.addEventListener('click',   closePopup);
-
-  // Close popup on Escape
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && popup && popup.classList.contains('active')) {
-      closePopup();
-    }
-  });
-});
-
-// ===== FAQ ACCORDION =====
-document.addEventListener('DOMContentLoaded', function () {
-  document.querySelectorAll('.faq-question').forEach(function (question) {
-    question.addEventListener('click', function () {
-      var faqItem = this.parentElement;
-      var answer  = faqItem.querySelector('.faq-answer');
-      var icon    = this.querySelector('.faq-icon');
-      var isOpen  = faqItem.classList.contains('active');
-
-      // Close all open items
-      document.querySelectorAll('.faq-item').forEach(function (item) {
-        item.classList.remove('active');
-        var a = item.querySelector('.faq-answer');
-        var ic = item.querySelector('.faq-icon');
-        if (a)  { a.style.display = 'none'; }
-        if (ic) { ic.textContent = '+'; }
-        item.querySelector('.faq-question').setAttribute('aria-expanded', 'false');
+    navLinks.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function (e) {
+        var parentLi = link.closest(".nav-dropdown");
+        var isToggle = link.classList.contains("nav-dropdown-toggle");
+        if (isToggle && window.innerWidth <= 900 && parentLi) {
+          e.preventDefault();
+          parentLi.classList.toggle("open");
+          return;
+        }
+        setNavOpen(false);
       });
+    });
 
-      // Open current if it was closed
-      if (!isOpen) {
-        faqItem.classList.add('active');
-        if (answer) { answer.style.display = 'block'; }
-        if (icon)   { icon.textContent = '−'; }
-        this.setAttribute('aria-expanded', 'true');
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && document.body.classList.contains("nav-open")) {
+        setNavOpen(false);
+        hamburger.focus();
       }
     });
 
-    // Keyboard support for FAQ
-    question.setAttribute('tabindex', '0');
-    question.setAttribute('role', 'button');
-    question.setAttribute('aria-expanded', 'false');
-    question.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        this.click();
-      }
-    });
-  });
-});
-
-// ===== SEARCH BAR — redirect to contact with destination =====
-document.addEventListener('DOMContentLoaded', function () {
-  var btnSearch = document.querySelector('.btn-search');
-  if (btnSearch) {
-    btnSearch.addEventListener('click', function (e) {
-      var dest = document.getElementById('sb-destination');
-      if (dest && dest.value.trim()) {
-        e.preventDefault();
-        window.location.href = 'contact.html?destination=' + encodeURIComponent(dest.value.trim());
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 900) {
+        setNavOpen(false);
       }
     });
   }
-});
 
-// ===== WHATSAPP FLOATING BUTTON =====
-(function() {
-  var waBtn = document.getElementById("wa-button");
-  var waBox = document.getElementById("wa-box");
+  // Subtle scroll reveal
+  var revealItems = document.querySelectorAll(".fade-up");
+  if (revealItems.length > 0) {
+    if (!("IntersectionObserver" in window)) {
+      revealItems.forEach(function (el) {
+        el.classList.add("visible");
+      });
+    } else {
+      var observer = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.08 }
+      );
+      revealItems.forEach(function (el) {
+        observer.observe(el);
+      });
+    }
+  }
+
+  // WhatsApp Floating Popover
+  var waToggle = document.getElementById("wa-button");
+  var waPopover = document.getElementById("wa-box");
   var waClose = document.getElementById("wa-close");
 
-  if (waBtn && waBox) {
-    waBtn.addEventListener("click", function() {
-      waBox.style.display = "block";
+  if (waToggle && waPopover) {
+    waToggle.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = waPopover.classList.toggle("open");
+      waToggle.setAttribute("aria-expanded", open ? "true" : "false");
     });
 
     if (waClose) {
-      waClose.addEventListener("click", function() {
-        waBox.style.display = "none";
+      waClose.addEventListener("click", function () {
+        waPopover.classList.remove("open");
+        waToggle.setAttribute("aria-expanded", "false");
       });
     }
 
-    // Close on escape
-    document.addEventListener("keydown", function(e) {
-      if (e.key === "Escape" && waBox.style.display === "block") {
-        waBox.style.display = "none";
+    document.addEventListener("click", function (e) {
+      if (waPopover.classList.contains("open") && !waPopover.contains(e.target) && !waToggle.contains(e.target)) {
+        waPopover.classList.remove("open");
+        waToggle.setAttribute("aria-expanded", "false");
       }
     });
 
-    // Close when clicking outside
-    document.addEventListener("click", function(e) {
-      if (waBox.style.display === "block" && !waBox.contains(e.target) && !waBtn.contains(e.target)) {
-        waBox.style.display = "none";
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && waPopover.classList.contains("open")) {
+        waPopover.classList.remove("open");
+        waToggle.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  // Holiday Packages Renderer + Category Filter + Details Modal
+  var packagesGrid = document.getElementById("packagesGrid");
+  var packageModal = document.getElementById("packageModal");
+
+  function renderPackageCards(packages, limitFeatured) {
+    if (!packagesGrid || !Array.isArray(packages)) return;
+
+    var list = limitFeatured
+      ? packages.filter(function (p) { return p.featured; })
+      : packages;
+
+    packagesGrid.innerHTML = "";
+    list.forEach(function (pkg) {
+      var article = document.createElement("article");
+      article.className = "card package-card";
+      article.dataset.categories = (pkg.categories || []).join(",");
+
+      var highlightsHtml = (pkg.highlights || [])
+        .slice(0, 3)
+        .map(function (h) {
+          return '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + escapeHtml(h) + "</span></li>";
+        })
+        .join("");
+
+      var enquireHref = "/contact/?service=" + encodeURIComponent("Holiday Packages") +
+        "&package=" + encodeURIComponent(pkg.title) +
+        "&destination=" + encodeURIComponent(pkg.destination);
+
+      article.innerHTML =
+        '<div class="pkg-media">' +
+          '<img src="' + escapeHtml(pkg.image) + '" alt="' + escapeHtml(pkg.imageAlt || pkg.title) + '" loading="lazy" width="600" height="400" />' +
+          '<span class="pkg-badge">' + escapeHtml(pkg.categoryLabel || pkg.destination) + "</span>" +
+        "</div>" +
+        '<div class="card-body">' +
+          '<div class="pkg-meta">' +
+            '<span><i class="fa-regular fa-clock" aria-hidden="true"></i> ' + escapeHtml(pkg.duration) + "</span>" +
+            '<span class="pkg-price-badge">' + escapeHtml(pkg.price || pkg.priceLabel || "Custom Quote") + "</span>" +
+          "</div>" +
+          "<h3>" + escapeHtml(pkg.title) + "</h3>" +
+          '<p class="pkg-desc">' + escapeHtml(pkg.shortDescription) + "</p>" +
+          '<ul class="pkg-highlights">' + highlightsHtml + "</ul>" +
+          '<div class="pkg-actions">' +
+            '<button type="button" class="btn btn-outline btn-sm js-view-pkg" data-pkg-id="' + escapeHtml(pkg.id) + '">View Details</button>' +
+            '<a href="' + enquireHref + '" class="btn btn-primary btn-sm">Enquire Now</a>' +
+          "</div>" +
+        "</div>";
+
+      packagesGrid.appendChild(article);
+    });
+  }
+
+  function openPackageModal(pkg) {
+    if (!packageModal || !pkg) return;
+    var modalImg = packageModal.querySelector(".modal-hero-img");
+    var modalTitle = packageModal.querySelector("#pkgModalTitle");
+    var modalMeta = packageModal.querySelector("#pkgModalMeta");
+    var modalDesc = packageModal.querySelector("#pkgModalDesc");
+    var modalHighlights = packageModal.querySelector("#pkgModalHighlights");
+    var modalEnquire = packageModal.querySelector("#pkgModalEnquire");
+    var modalDestLink = packageModal.querySelector("#pkgModalDestLink");
+
+    if (modalImg) {
+      modalImg.src = pkg.image;
+      modalImg.alt = pkg.imageAlt || pkg.title;
+    }
+    if (modalTitle) modalTitle.textContent = pkg.title;
+    if (modalMeta) {
+      modalMeta.textContent = pkg.destination + " · " + pkg.duration + " · " + (pkg.price || pkg.priceLabel || "Custom Quote");
+    }
+    if (modalDesc) modalDesc.textContent = pkg.shortDescription;
+    if (modalHighlights) {
+      modalHighlights.innerHTML = (pkg.highlights || [])
+        .map(function (item) {
+          return '<li><i class="fa-solid fa-check" aria-hidden="true"></i><span>' + escapeHtml(item) + "</span></li>";
+        })
+        .join("");
+    }
+    if (modalEnquire) {
+      modalEnquire.href = "/contact/?service=" + encodeURIComponent("Holiday Packages") +
+        "&package=" + encodeURIComponent(pkg.title) +
+        "&destination=" + encodeURIComponent(pkg.destination);
+    }
+    if (modalDestLink) {
+      if (pkg.detailsUrl && pkg.detailsUrl.indexOf("/destinations/") === 0) {
+        modalDestLink.href = pkg.detailsUrl;
+        modalDestLink.style.display = "inline-flex";
+      } else {
+        modalDestLink.style.display = "none";
+      }
+    }
+
+    packageModal.classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closePackageModal() {
+    if (!packageModal) return;
+    packageModal.classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  if (packagesGrid && Array.isArray(window.VOYAGES_VENIR_PACKAGES)) {
+    var limitFeatured = packagesGrid.dataset.featuredOnly === "true";
+    renderPackageCards(window.VOYAGES_VENIR_PACKAGES, limitFeatured);
+
+    // Filter buttons on Holiday Packages page
+    document.querySelectorAll(".filter-btn[data-pkg-filter]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll(".filter-btn[data-pkg-filter]").forEach(function (b) {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-pressed", "true");
+
+        var filter = btn.dataset.pkgFilter;
+        packagesGrid.querySelectorAll(".package-card").forEach(function (card) {
+          var cats = (card.dataset.categories || "").split(",");
+          card.style.display = filter === "all" || cats.indexOf(filter) !== -1 ? "" : "none";
+        });
+      });
+    });
+
+    // Modal triggers
+    packagesGrid.addEventListener("click", function (e) {
+      var btn = e.target.closest(".js-view-pkg");
+      if (!btn) return;
+      var pkgId = btn.dataset.pkgId;
+      var found = window.VOYAGES_VENIR_PACKAGES.find(function (p) { return p.id === pkgId; });
+      openPackageModal(found);
+    });
+  }
+
+  if (packageModal) {
+    packageModal.addEventListener("click", function (e) {
+      if (e.target === packageModal || e.target.closest(".modal-close")) {
+        closePackageModal();
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && packageModal.classList.contains("open")) {
+        closePackageModal();
       }
     });
   }
 })();
-

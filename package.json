@@ -1,19 +1,21 @@
 {
-  "name": "travel-on-wings",
-  "version": "1.0.0",
-  "description": "Travel On Wings website with Netlify Functions",
-  "main": "main.js",
+  "name": "voyages-venir-travel",
+  "version": "2.0.0",
+  "description": "Voyages Venir Travel website and enquiry server",
+  "main": "server.js",
   "scripts": {
-    "dev": "npx netlify-cli dev",
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build": "echo 'No build required'",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "nodemailer": "^8.0.5"
-  },
-  "devDependencies": {
-    "netlify-cli": "^24.11.3"
+    "express": "^5.2.1",
+    "nodemailer": "^8.0.5",
+    "pdf-lib": "^1.17.1",
+    "puppeteer": "^25.12.0"
   }
 }
