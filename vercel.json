@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "server.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "*.html",
+          "*.css",
+          "*.js",
+          "*.xml",
+          "*.txt",
+          "about/**",
+          "admin/**",
+          "airport-transfers/**",
+          "car-rental/**",
+          "contact/**",
+          "data/**",
+          "destinations/**",
+          "flights/**",
+          "holidays/**",
+          "hotels/**",
+          "img/**",
+          "js/**",
+          "services/**",
+          "visa-assistance/**"
+        ]
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "server.js"
+    }
+  ]
+}

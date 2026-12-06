@@ -1,21 +1,35 @@
 const crypto = require("crypto");
 const express = require("express");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const nodemailer = require("nodemailer");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const ROOT_DIR = __dirname;
+const ROOT_DIR = fs.existsSync(path.join(__dirname, "index.html")) ? __dirname : process.cwd();
 const DATA_DIR = path.join(ROOT_DIR, "data");
-const ENQUIRIES_FILE = path.join(DATA_DIR, "enquiries.json");
 const PACKAGES_FILE = path.join(DATA_DIR, "packages.json");
+
+function resolveEnquiriesFile() {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join(os.tmpdir(), "voyages-venir-enquiries.json");
+  }
+  try {
+    fs.accessSync(DATA_DIR, fs.constants.W_OK);
+    return path.join(DATA_DIR, "enquiries.json");
+  } catch {
+    return path.join(os.tmpdir(), "voyages-venir-enquiries.json");
+  }
+}
+
+const ENQUIRIES_FILE = resolveEnquiriesFile();
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "64kb" }));
 
 // Block direct HTTP access to server/config/private lead files
-const BLOCKED_PREFIXES = ["/server.js", "/package.json", "/package-lock.json", "/.env", "/.git", "/data/enquiries.json"];
+const BLOCKED_PREFIXES = ["/server.js", "/package.json", "/package-lock.json", "/vercel.json", "/.env", "/.git", "/data/enquiries.json"];
 app.use((req, res, next) => {
   const reqPath = (req.path || "").toLowerCase();
   if (BLOCKED_PREFIXES.some((prefix) => reqPath === prefix || reqPath.startsWith(prefix + "/"))) {
@@ -25,8 +39,9 @@ app.use((req, res, next) => {
 });
 
 function ensureEnquiriesFile() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const dir = path.dirname(ENQUIRIES_FILE);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
   if (!fs.existsSync(ENQUIRIES_FILE)) {
     fs.writeFileSync(ENQUIRIES_FILE, "[]", "utf8");
@@ -259,6 +274,10 @@ app.use((_req, res) => {
   res.status(404).sendFile(path.join(ROOT_DIR, "404.html"));
 });
 
-app.listen(PORT, () => {
-  console.log(`Voyages Venir Travel server running on http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Voyages Venir Travel server running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
